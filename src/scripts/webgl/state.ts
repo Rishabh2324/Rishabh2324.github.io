@@ -33,3 +33,9 @@ export const sceneState: SceneState = { ...defaultScene };
  * fight: `reveal` multiplies scale + intensity, `wobble` adds to distortion.
  */
 export const intro = { reveal: 0, wobble: 1.1 };
+
+/**
+ * Digital twin override. `active` blends from the scroll-driven state to the
+ * twin's pose; `level` (0..1) is how loud the visitor or the twin is speaking.
+ */
+export const twinScene = { active: 0, level: 0, hue: 0 };

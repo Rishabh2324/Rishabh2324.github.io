@@ -54,8 +54,7 @@ export const personalInfo = {
   email: "rishabh2401jain@gmail.com",
   github: "https://github.com/Rishabh2324",
   linkedin: "https://www.linkedin.com/in/rishabhjain2401",
-  status: "Open for high-impact frontend roles & technical consulting",
-  availableForHire: true,
+  status: "Have a question or an idea? Send me an email",
   yearsOfExperience: "4.5+",
 };
 
@@ -67,22 +66,16 @@ export const metricsData: MetricItem[] = [
     icon: "clock",
   },
   {
-    value: "70%",
-    label: "Authoring Time Cut",
-    sublabel: "Via Config-Driven Form Engines",
+    value: "30+",
+    label: "Insurance Product Forms",
+    sublabel: "From One Shared Codebase",
+    icon: "layers",
+  },
+  {
+    value: "600+",
+    label: "Dynamic Forms",
+    sublabel: "On One Config-Driven Platform",
     icon: "zap",
-  },
-  {
-    value: "100k+",
-    label: "Users Impacted",
-    sublabel: "Across Enterprise & Web Apps",
-    icon: "users",
-  },
-  {
-    value: "99+",
-    label: "Lighthouse Performance",
-    sublabel: "Optimized Core Web Vitals",
-    icon: "gauge",
   },
 ];
 
@@ -96,16 +89,15 @@ export const experienceData: ExperienceItem[] = [
     period: "2021 - Present",
     type: "Full-time",
     current: true,
-    summary: "Leading frontend architectural initiatives, enterprise UI re-platforming, and building core declarative UI systems.",
+    summary: "Leading frontend architectural initiatives and building core declarative UI systems.",
     achievements: [
-      "Architected and maintained a declarative config/JSON-driven dynamic form rendering engine, reducing repetitive UI development cycles and form authoring time by ~70%.",
-      "Led end-to-end tech re-platforming from legacy codebase to Vue 3 (Composition API, Pinia, TypeScript), cutting bundle sizes by 35% and drastically improving runtime performance.",
-      "Designed and implemented monorepo architectures (Turborepo / Nx) for domain-specific applications, standardizing shared UI component libraries, linting rules, and build pipelines.",
+      "Architected and maintained a declarative config/JSON-driven dynamic form rendering engine.",
+      "Designed and implemented monorepo architectures (Nx) for domain-specific applications, standardizing shared UI component libraries, linting rules, and build pipelines.",
       "Engineered micro-frontend integration patterns enabling independent deployments across cross-functional teams with zero downtime.",
       "Mentored junior and mid-level engineers on modern TypeScript patterns, state management strategies, and frontend performance profiling.",
     ],
-    techStack: ["Vue 3", "TypeScript", "Pinia", "JSON Schema UI", "Vite", "Turborepo", "Micro-frontends", "CSS/SCSS", "REST APIs"],
-    keyArchitecture: ["Config-Driven Form Engine", "Monorepo Component Registry", "Vue 3 Re-platforming", "State Machines"],
+    techStack: ["Vue 3", "TypeScript", "Pinia", "JSON Schema UI", "Vite", "Nx", "Micro-frontends", "CSS/SCSS", "REST APIs"],
+    keyArchitecture: ["Config-Driven Form Engine", "Monorepo Component Registry", "State Machines"],
   },
   {
     id: "mobilize-on",
@@ -118,11 +110,11 @@ export const experienceData: ExperienceItem[] = [
     summary: "Built high-performance single-page applications and contributed to mobile application features.",
     achievements: [
       "Engineered modular single-page applications using vanilla modern JavaScript and responsive Bootstrap layouts with high cross-browser compatibility.",
-      "Contributed to React Native mobile applications, integrating optical character recognition (OCR) camera scanning features for document verification.",
+      "Contributed to React Native mobile applications, using OCR to scan paper health reports so users could track their metrics and medication in the app.",
       "Collaborated with backend engineers to streamline RESTful API consumption and error handling mechanisms.",
     ],
     techStack: ["JavaScript (ES6+)", "React Native", "Bootstrap", "OCR API", "HTML5/CSS3", "Git"],
-    keyArchitecture: ["Client-side Routing", "OCR Document Scanner", "Responsive Design Patterns"],
+    keyArchitecture: ["Client-side Routing", "OCR Health Report Scanner", "Responsive Design Patterns"],
   },
   {
     id: "exiliq",
@@ -149,7 +141,7 @@ export const projectsData: ProjectItem[] = [
     title: "MyNimantran",
     subtitle: "Live Invitation & Video Card Maker",
     category: "Web Applications",
-    description: "A live web app for creating free online invitations, wedding cards and video nimantran patra in Hindi and English. Users pick a template, add photos and music, and share the result instantly on WhatsApp.",
+    description: "A live web app for creating online invitations, wedding cards and video nimantran patra in Hindi and English. Users pick a template, add photos and music, and share the result instantly on WhatsApp.",
     longDescription: "Built and shipped end to end as a production product: template-driven invitation designs, photo and music personalization, bilingual (Hindi / English) content, and one-tap sharing, with SEO and analytics set up for organic discovery.",
     impact: [
       "Live in production at mynimantran.in",
@@ -161,7 +153,7 @@ export const projectsData: ProjectItem[] = [
     featured: true,
     demoUrl: "https://mynimantran.in",
     videoUrl: "/videos/mynimantran-launch.mp4",
-    role: "Founder & Full-Stack Developer",
+    role: "Creator & Full-Stack Developer",
     highlights: ["Video Invitation Templates", "Hindi + English Content", "Instant WhatsApp Sharing"],
   },
   {
@@ -211,7 +203,7 @@ export const skillsData: SkillCategory[] = [
     skills: [
       { name: "Config-Driven / JSON UI", level: "Expert", highlight: true },
       { name: "Micro-Frontends", level: "Advanced", highlight: true },
-      { name: "Monorepo Architecture (Turborepo/Nx)", level: "Advanced", highlight: true },
+      { name: "Monorepo Architecture (Nx)", level: "Advanced", highlight: true },
       { name: "Design Systems & Token Architecture", level: "Expert", highlight: true },
       { name: "Component API Design", level: "Expert" },
       { name: "State Architecture (Pinia / Redux)", level: "Expert" },

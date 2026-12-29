@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { gsap, scrollVelocity } from "../motion";
-import { intro, sceneState } from "./state";
+import { intro, sceneState, twinScene } from "./state";
 
 /* Ashima Arts / Stefan Gustavson 3D simplex noise (MIT). */
 const NOISE = /* glsl */ `
@@ -274,7 +274,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
   if (!opts.reduced) window.addEventListener("pointermove", onPointer, { passive: true });
 
   /* Loop ------------------------------------------------------------------- */
-  const live = { x: sceneState.x, y: sceneState.y, scale: 0.001, distort: sceneState.distort, boost: 0 };
+  const live = { x: sceneState.x, y: sceneState.y, scale: 0.001, distort: sceneState.distort, boost: 0, level: 0 };
   const mouseWorld = new THREE.Vector3();
   const invQuat = new THREE.Quaternion();
   const tmp = new THREE.Vector3();
@@ -291,19 +291,24 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
 
     // Narrow screens keep the orb centred and lifted behind the type.
     const portrait = camera.aspect < 0.9;
-    const targetX = sceneState.x * halfW * (portrait ? 0.15 : 1);
-    const targetY = sceneState.y * halfH + (portrait ? halfH * 0.18 : 0);
-    const targetScale = sceneState.scale * intro.reveal * (portrait ? 0.78 : 1);
+    // The twin puts it beside the chat panel, or above it on narrow screens.
+    const stacked = width <= 860;
+    const twin = twinScene.active;
+    const mix = THREE.MathUtils.lerp;
+    const targetX = mix(sceneState.x * halfW * (portrait ? 0.15 : 1), stacked ? 0 : -0.36 * halfW, twin);
+    const targetY = mix(sceneState.y * halfH + (portrait ? halfH * 0.18 : 0), stacked ? 0.68 * halfH : 0, twin);
+    const targetScale = mix(sceneState.scale * (portrait ? 0.78 : 1), stacked ? 0.36 : 0.92, twin) * intro.reveal;
     live.x += (targetX - live.x) * k;
     live.y += (targetY - live.y) * k;
     live.scale += (targetScale - live.scale) * k;
 
     const velocity = Math.min(Math.abs(scrollVelocity()) * 0.012, 0.3);
     live.boost += (velocity + pointer.speed - live.boost) * k;
-    live.distort += (sceneState.distort + intro.wobble + live.boost - live.distort) * k;
+    live.level += (twinScene.level * twin - live.level) * (1 - Math.exp(-dt * 16));
+    live.distort += (mix(sceneState.distort, 0.16, twin) + intro.wobble + live.boost - live.distort) * k;
 
     orbGroup.position.set(live.x, live.y, 0);
-    orbGroup.scale.setScalar(Math.max(live.scale, 0.001));
+    orbGroup.scale.setScalar(Math.max(live.scale * (1 + live.level * 0.1), 0.001));
     orb.rotation.y += dt * 0.09;
     orb.rotation.x = Math.sin(elapsed * 0.12) * 0.25;
 
@@ -318,9 +323,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     orbUniforms.uMouseForce.value += ((1 - THREE.MathUtils.smoothstep(dist, 0.4, 3)) * 0.32 - orbUniforms.uMouseForce.value) * k;
 
     orbUniforms.uTime.value = elapsed;
-    orbUniforms.uDistort.value = live.distort;
-    orbUniforms.uHue.value += (sceneState.hue - orbUniforms.uHue.value) * k;
-    orbUniforms.uIntensity.value += (sceneState.intensity * intro.reveal - orbUniforms.uIntensity.value) * k;
+    orbUniforms.uDistort.value = live.distort + live.level * 0.3;
+    orbUniforms.uHue.value += (mix(sceneState.hue, twinScene.hue, twin) - orbUniforms.uHue.value) * k;
+    orbUniforms.uIntensity.value += (mix(sceneState.intensity, 1, twin) * intro.reveal - orbUniforms.uIntensity.value) * k;
     haloUniforms.uIntensity.value = orbUniforms.uIntensity.value;
     orb.visible = halo.visible = orbUniforms.uIntensity.value > 0.005;
 

@@ -52,6 +52,9 @@ npm install
 npm run dev
 ```
 
+### AI Twin
+The voice and text twin (`src/scripts/twin`, `src/components/DigitalTwin.astro`) talks to a separate API. Set `PUBLIC_TWIN_API_URL` when building; without it, the site builds without the twin.
+
 ### Production Build & Preview
 ```bash
 # Build static site to ./dist/

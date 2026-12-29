@@ -1,5 +1,7 @@
 ---
+import TwinButton from "./TwinButton.astro";
 import { personalInfo } from "../data/portfolioData";
+import { TWIN_API_URL } from "../scripts/twin/api";
 ---
 
 <section class="hero" data-scene='{"x":0.42,"y":0,"scale":1,"distort":0.24,"hue":0,"intensity":1}' aria-labelledby="hero-title">
@@ -21,14 +23,14 @@ import { personalInfo } from "../data/portfolioData";
       </p>
 
       <div class="hero__meta" data-hero-fade>
-        {
-          personalInfo.availableForHire && (
-            <span class="hero__status chip">
-              <span class="hero__status-dot" aria-hidden="true" />
-              Open to high-impact roles
-            </span>
-          )
-        }
+        <a
+          class="hero__status chip"
+          href={`mailto:${personalInfo.email}`}
+        >
+          <span class="hero__status-dot" aria-hidden="true"></span>
+          Get in touch
+        </a>
+        {TWIN_API_URL && <TwinButton />}
         <a href="#about" class="hero__scroll mono" data-cursor="Scroll">
           <span>Scroll to explore</span>
           <span class="hero__scroll-line" aria-hidden="true"></span>

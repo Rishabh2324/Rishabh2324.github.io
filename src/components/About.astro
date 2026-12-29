@@ -142,7 +142,7 @@ const metrics = metricsData.map((m) => {
 
   .metrics {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: clamp(5rem, 10vw, 9rem);
     border-top: 1px solid var(--line);
   }
@@ -193,20 +193,20 @@ const metrics = metricsData.map((m) => {
       top: 0;
       max-width: 420px;
     }
+  }
 
+  @media (max-width: 700px) {
     .metrics {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
     }
 
-    .metric:nth-child(3) {
+    .metric + .metric {
+      margin-top: 2rem;
       padding-left: 0;
       border-left: 0;
+      border-top: 1px solid var(--line);
     }
 
-    .metric:nth-child(n + 3) {
-      border-top: 1px solid var(--line);
-      margin-top: 2rem;
-    }
   }
 </style>
 

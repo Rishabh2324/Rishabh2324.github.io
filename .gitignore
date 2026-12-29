@@ -19,3 +19,6 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# The AI twin API holds private rules and is kept out of this public repo
+worker/
