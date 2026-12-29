@@ -86,8 +86,96 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   }
 }
 
+let player: AudioContext | null = null;
+
+const SAMPLE_RATE = 24_000;
+/** Audio to collect before starting, and per piece after that, so slow networks don't cause gaps. */
+const LEAD_BYTES = SAMPLE_RATE * 2 * 0.6;
+const PIECE_BYTES = SAMPLE_RATE * 2 * 0.2;
+
+/** Groups network chunks into even-length pieces, since a sample can be split between two chunks. */
+async function* pieces(audio: AsyncIterable<Uint8Array>) {
+  let pending = new Uint8Array();
+  let wanted = LEAD_BYTES;
+  for await (const chunk of audio) {
+    const joined = new Uint8Array(pending.length + chunk.length);
+    joined.set(pending);
+    joined.set(chunk, pending.length);
+    pending = joined;
+    if (pending.length < wanted) continue;
+    const even = pending.length & ~1;
+    yield pending.slice(0, even);
+    pending = pending.slice(even);
+    wanted = PIECE_BYTES;
+  }
+  if (pending.length > 1) yield pending.slice(0, pending.length & ~1);
+}
+
+/**
+ * Plays raw audio as it arrives, until the signal stops it. Resolves true once
+ * speech ends, or false if nothing could be played.
+ */
+export async function play(
+  audio: AsyncIterable<Uint8Array>,
+  signal: AbortSignal,
+  onLevel: (level: number) => void,
+  onStart: () => void,
+): Promise<boolean> {
+  const ctx = (player ??= new AudioContext());
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  analyser.connect(ctx.destination);
+  const samples = new Float32Array(analyser.fftSize);
+  let meter: ReturnType<typeof setInterval> | undefined;
+  let endsAt = 0;
+  let last: Promise<unknown> | undefined;
+  // Silences everything at once, including audio that is queued but not started.
+  const silence = () => {
+    clearInterval(meter);
+    analyser.disconnect();
+  };
+  signal.addEventListener("abort", silence);
+  const aborted = new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve()));
+
+  try {
+    for await (const piece of pieces(audio)) {
+      if (ctx.state !== "running") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 500))]);
+      if (signal.aborted || ctx.state !== "running") break;
+      const pcm = new DataView(piece.buffer);
+      const buffer = ctx.createBuffer(1, piece.length / 2, SAMPLE_RATE);
+      const channel = buffer.getChannelData(0);
+      for (let i = 0; i < channel.length; i++) channel[i] = pcm.getInt16(i * 2, true) / 32768;
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(analyser);
+      last = new Promise((resolve) => (source.onended = resolve));
+      endsAt = Math.max(ctx.currentTime + 0.02, endsAt);
+      source.start(endsAt);
+      endsAt += buffer.duration;
+      if (!meter) {
+        onStart();
+        meter = setInterval(() => {
+          analyser.getFloatTimeDomainData(samples);
+          onLevel(Math.min(Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length) * 5, 1));
+        }, 33);
+      }
+    }
+  } catch (err) {
+    console.warn("Couldn't play the recorded voice.", err);
+  }
+  await Promise.race([last, aborted]);
+  signal.removeEventListener("abort", silence);
+  silence();
+  if (!signal.aborted) onLevel(0);
+  return !!last;
+}
+
+const MALE = /\b(male|rishi|daniel|aaron|arthur|gordon|alex|tom|oliver|david|mark|guy|ryan|prabhat|ravi|andrew|brian|christopher|eric)\b/i;
+
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const score = (v: SpeechSynthesisVoice) =>
+    (MALE.test(v.name) && !/female/i.test(v.name) ? 10 : 0) +
     (/natural|premium|enhanced|google/i.test(v.name) ? 4 : 0) +
     (/^en[-_]IN/i.test(v.lang) ? 3 : 0) +
     (/^en[-_](GB|US)/i.test(v.lang) ? 1 : 0) +
@@ -98,8 +186,10 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
     .sort((a, b) => score(b) - score(a))[0];
 }
 
-/** iOS only allows speech that began with a tap, so unlock it during one. */
+/** Browsers only allow sound that began with a tap, so unlock it during one. */
 export function unlockSpeech() {
+  player ??= new AudioContext();
+  void player.resume();
   if (!canSpeak()) return;
   speechSynthesis.getVoices();
   if (speechSynthesis.speaking) return;

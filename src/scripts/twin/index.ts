@@ -1,7 +1,7 @@
 import { gsap, getLenis, reducedMotion } from "../motion";
 import { twinScene } from "../webgl/state";
 import { askTwin, transcribe, TwinError, type Turn } from "./api";
-import { canRecord, canSpeak, record, speak, unlockSpeech, type Recording } from "./voice";
+import { canRecord, canSpeak, play, record, speak, unlockSpeech, type Recording } from "./voice";
 
 type Mode = "idle" | "listening" | "thinking" | "speaking";
 
@@ -93,16 +93,27 @@ export function initTwin(root: HTMLElement) {
     setMode("thinking");
     const next: Turn[] = [...history, { role: "user", content: question }];
     try {
-      const reply = await askTwin(next, signal);
+      const { reply, audio } = await askTwin(next, !muted, signal);
       if (signal.aborted) return;
       history.splice(0, Infinity, ...next, { role: "assistant", content: reply });
       addMessage("assistant", reply);
-      if (muted || !canSpeak()) return setMode("idle");
-      setMode("speaking");
-      stopSpeaking = speak(reply, setLevel, () => !signal.aborted && setMode("idle"));
+      if (!muted) await say(reply, audio, signal);
+      else setMode("idle");
     } catch (err) {
       if (!signal.aborted) fail(err);
     }
+  }
+
+  /** Uses the recorded voice, or the browser's own when that isn't available. */
+  async function say(reply: string, audio: AsyncIterable<Uint8Array>, signal: AbortSignal) {
+    const speech = new AbortController();
+    stopSpeaking = () => speech.abort();
+    const played = await play(audio, speech.signal, setLevel, () => setMode("speaking"));
+    // Whoever stopped the speech has already set the next mode.
+    if (signal.aborted || speech.signal.aborted) return;
+    if (played || !canSpeak()) return setMode("idle");
+    setMode("speaking");
+    stopSpeaking = speak(reply, setLevel, () => !signal.aborted && setMode("idle"));
   }
 
   async function listen() {
@@ -124,8 +135,16 @@ export function initTwin(root: HTMLElement) {
     recording = null;
     setMode("thinking");
     try {
-      const text = audio && (await transcribe(audio, signal));
-      if (signal.aborted) return;
+      const text =
+        audio &&
+        (await transcribe(audio, signal).catch((err) => {
+          // Typing may still work, because chat has a backup and listening doesn't.
+          if (signal.aborted || (err instanceof TwinError && err.status === 429)) throw err;
+          addMessage("notice", "I can't listen right now, but you can still type your question.");
+          setMode("idle");
+          return undefined;
+        }));
+      if (signal.aborted || text === undefined) return;
       if (text) return await ask(text, signal);
       addMessage("notice", "I didn't catch that. Try again, or type your question.");
       setMode("idle");
@@ -200,8 +219,10 @@ export function initTwin(root: HTMLElement) {
       localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
     } catch {}
     renderMute();
-    if (muted && mode === "speaking") {
-      stopSpeaking?.();
+    if (muted && stopSpeaking) {
+      stopSpeaking();
+      stopSpeaking = null;
+      setLevel(0);
       setMode("idle");
     }
   });
@@ -220,6 +241,5 @@ export function initTwin(root: HTMLElement) {
   document.querySelectorAll(".hero, #contact").forEach((el) => observer.observe(el));
 
   mic.hidden = !canRecord();
-  mute.hidden = !canSpeak();
   renderMute();
 }
