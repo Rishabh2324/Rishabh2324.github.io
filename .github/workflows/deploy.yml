@@ -18,8 +18,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      # Repository variable. Until it is set, the site builds without the AI twin.
+      # Repository variables. Until both are set, the site builds without the AI twin.
       PUBLIC_TWIN_API_URL: ${{ vars.PUBLIC_TWIN_API_URL }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
     steps:
       - name: Checkout your repository using git
         uses: actions/checkout@v4

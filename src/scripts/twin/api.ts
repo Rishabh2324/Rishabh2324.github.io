@@ -1,27 +1,68 @@
+import { botCheckToken } from "./botcheck";
+
 export interface Turn {
   role: "user" | "assistant";
   content: string;
 }
 
-/** Set PUBLIC_TWIN_API_URL at build time. Production builds without it leave the twin out. */
-export const TWIN_API_URL: string =
-  import.meta.env.PUBLIC_TWIN_API_URL || (import.meta.env.DEV ? "http://localhost:8787" : "");
+/** Set PUBLIC_TWIN_API_URL and PUBLIC_TURNSTILE_SITE_KEY at build time. Production builds without both leave the twin out. */
+const API_URL: string = import.meta.env.PUBLIC_TWIN_API_URL || (import.meta.env.DEV ? "http://localhost:8787" : "");
+/** Public by design. The development one is Cloudflare's test key, which always passes. */
+const SITE_KEY: string =
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? "1x00000000000000000000BB" : "");
+export const TWIN_ENABLED = Boolean(API_URL && SITE_KEY);
 
 export class TwinError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    /** The visitor has used up today's messages, rather than asking too quickly. */
+    readonly daily = false,
+  ) {
     super(`twin request failed (${status})`);
   }
 }
 
-async function post(path: string, body: BodyInit, signal: AbortSignal): Promise<Response> {
+async function send(path: string, body: BodyInit, signal: AbortSignal, headers?: HeadersInit): Promise<Response> {
   // No content-type header is needed: the API knows what each path expects.
-  const res = await fetch(TWIN_API_URL.replace(/\/$/, "") + path, {
+  const res = await fetch(API_URL.replace(/\/$/, "") + path, {
     method: "POST",
     body,
+    headers,
     signal: AbortSignal.any([signal, AbortSignal.timeout(90_000)]),
   });
-  if (!res.ok) throw new TwinError(res.status);
+  if (!res.ok) {
+    const { error } = await res.json().catch(() => ({}));
+    throw new TwinError(res.status, error === "daily limit reached");
+  }
   return res;
+}
+
+let pass: Promise<string> | null = null;
+
+/** Runs the bot check once per visit. Calling it early means the first question doesn't wait. */
+export function prepare(): Promise<string> {
+  pass ??= botCheckToken(SITE_KEY)
+    .catch(() => {
+      throw new TwinError(403);
+    })
+    .then((token) => send("/api/session", JSON.stringify({ token }), AbortSignal.timeout(20_000)))
+    .then(async (r) => (await r.json()).pass as string);
+  const current = pass;
+  // Try again next time instead of remembering the failure.
+  current.catch(() => pass === current && (pass = null));
+  return current;
+}
+
+async function post(path: string, body: BodyInit, signal: AbortSignal): Promise<Response> {
+  const attempt = async () => send(path, body, signal, { authorization: `Bearer ${await prepare()}` });
+  try {
+    return await attempt();
+  } catch (err) {
+    // The pass ran out, or the visitor changed networks.
+    if (!(err instanceof TwinError && err.status === 401)) throw err;
+    pass = null;
+    return attempt();
+  }
 }
 
 export interface Answer {

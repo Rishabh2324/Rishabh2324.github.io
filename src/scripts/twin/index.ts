@@ -1,6 +1,6 @@
 import { gsap, getLenis, reducedMotion } from "../motion";
 import { twinScene } from "../webgl/state";
-import { askTwin, transcribe, TwinError, type Turn } from "./api";
+import { askTwin, prepare, transcribe, TwinError, type Turn } from "./api";
 import { canRecord, canSpeak, play, record, speak, unlockSpeech, type Recording } from "./voice";
 
 type Mode = "idle" | "listening" | "thinking" | "speaking";
@@ -77,12 +77,17 @@ export function initTwin(root: HTMLElement) {
   }
 
   function fail(err: unknown) {
-    const code = err instanceof TwinError ? err.status : 0;
+    const { status: code, daily } = err instanceof TwinError ? err : { status: 0, daily: false };
+    const email = root.dataset.email;
     addMessage(
       "notice",
-      code === 429
-        ? "That's a lot of questions at once. Give me a minute, then try again."
-        : `I'm resting right now. Please email Rishabh at ${root.dataset.email} instead.`,
+      daily
+        ? `That's all the questions I can take from you today. Please email Rishabh at ${email} to keep talking.`
+        : code === 429
+          ? "That's a lot of questions at once. Give me a minute, then try again."
+          : code === 403
+            ? `I couldn't check that you're not a bot. Turn off any ad blocker for this page and try again, or email Rishabh at ${email}.`
+            : `I'm resting right now. Please email Rishabh at ${email} instead.`,
     );
     setMode("idle");
   }
@@ -139,7 +144,7 @@ export function initTwin(root: HTMLElement) {
         audio &&
         (await transcribe(audio, signal).catch((err) => {
           // Typing may still work, because chat has a backup and listening doesn't.
-          if (signal.aborted || (err instanceof TwinError && err.status === 429)) throw err;
+          if (signal.aborted || (err instanceof TwinError && [403, 429].includes(err.status))) throw err;
           addMessage("notice", "I can't listen right now, but you can still type your question.");
           setMode("idle");
           return undefined;
@@ -171,6 +176,8 @@ export function initTwin(root: HTMLElement) {
     background.forEach((el) => (el.inert = true));
     getLenis()?.stop();
     setMode("idle");
+    // A failure here shows up when the visitor asks something.
+    prepare().catch(() => {});
     gsap.to(twinScene, { active: 1, duration: reducedMotion ? 0 : 1.4, ease: "expo.inOut", overwrite: true });
     // Focusing the text box would pop up the keyboard on phones.
     (canRecord() ? mic : input).focus({ preventScroll: true });

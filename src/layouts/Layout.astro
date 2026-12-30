@@ -3,7 +3,7 @@ import "../styles/global.css";
 import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
 import DigitalTwin from "../components/DigitalTwin.astro";
-import { TWIN_API_URL } from "../scripts/twin/api";
+import { TWIN_ENABLED } from "../scripts/twin/api";
 import { personalInfo } from "../data/portfolioData";
 
 interface Props {
@@ -88,7 +88,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </main>
 
     <Footer />
-    {TWIN_API_URL && <DigitalTwin />}
+    {TWIN_ENABLED && <DigitalTwin />}
   </body>
 </html>
 
