@@ -8,6 +8,83 @@ const SPEECH_LEVEL = 0.12;
 export const canRecord = () => !!navigator.mediaDevices?.getUserMedia && "MediaRecorder" in window;
 export const canSpeak = () => "speechSynthesis" in window;
 
+/** The parts of the Web Speech API used here. TypeScript doesn't ship types for it. */
+interface Recognizer extends EventTarget {
+  lang: string;
+  interimResults: boolean;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => Recognizer;
+  webkitSpeechRecognition?: new () => Recognizer;
+};
+const Recognition =
+  typeof window === "undefined"
+    ? undefined
+    : ((window as SpeechWindow).SpeechRecognition ?? (window as SpeechWindow).webkitSpeechRecognition);
+
+export const canRecognize = () => !!Recognition;
+
+export interface Listening {
+  /** What was said (empty if nothing), or why it couldn't listen. */
+  result: Promise<{ text: string } | { failed: "blocked" | "unavailable" }>;
+  stop(): void;
+  cancel(): void;
+}
+
+/** Uses the browser's own speech-to-text, which ends by itself when the visitor pauses. */
+export function recognize(onText: (text: string) => void, onLevel: (level: number) => void): Listening {
+  const rec = new Recognition!();
+  const langs = navigator.languages ?? [navigator.language];
+  rec.lang = langs.some((l) => /^(hi|en-IN)/i.test(l)) ? "en-IN" : (langs.find((l) => /^en-/i.test(l)) ?? "en-IN");
+  rec.interimResults = true;
+
+  let text = "";
+  let started = false;
+  let pulse = 0;
+  let failed: "blocked" | "unavailable" | undefined;
+  // The browser doesn't share the sound, so the orb reacts to words arriving instead.
+  const meter = setInterval(() => {
+    pulse *= 0.88;
+    onLevel(started ? 0.14 + 0.06 * Math.sin(performance.now() / 180) + pulse * 0.6 : 0);
+  }, 33);
+
+  const result = new Promise<Awaited<Listening["result"]>>((resolve) => {
+    const finish = () => {
+      clearInterval(meter);
+      onLevel(0);
+      resolve(failed && !text ? { failed } : { text: text.trim() });
+    };
+    rec.addEventListener("start", () => (started = true));
+    rec.addEventListener("result", (e) => {
+      const { results } = e as Event & { results: ArrayLike<ArrayLike<{ transcript: string }>> };
+      text = Array.from(results, (r) => r[0].transcript).join(" ").replace(/\s+/g, " ");
+      pulse = 1;
+      onText(text);
+    });
+    rec.addEventListener("error", (e) => {
+      const { error } = e as Event & { error: string };
+      if (error === "not-allowed") failed = "blocked";
+      // Silence and our own cancel aren't faults. Anything else means this browser can't do it.
+      else if (error !== "no-speech" && error !== "aborted") failed = "unavailable";
+    });
+    rec.addEventListener("end", finish);
+    try {
+      rec.start();
+    } catch {
+      failed = "unavailable";
+      finish();
+    }
+  });
+  return {
+    result,
+    stop: () => rec.stop(),
+    cancel: () => rec.abort(),
+  };
+}
+
 export interface Recording {
   /** Resolves with the audio, or null if nothing was said or it was cancelled. */
   result: Promise<Blob | null>;
@@ -171,13 +248,14 @@ export async function play(
   return !!last;
 }
 
-const MALE = /\b(male|rishi|daniel|aaron|arthur|gordon|alex|tom|oliver|david|mark|guy|ryan|prabhat|ravi|andrew|brian|christopher|eric)\b/i;
+const MALE = /\b(male|aman|rishi|daniel|aaron|arthur|gordon|alex|tom|oliver|david|mark|guy|ryan|prabhat|ravi|andrew|brian|christopher|eric)\b/i;
 
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const score = (v: SpeechSynthesisVoice) =>
     (MALE.test(v.name) && !/female/i.test(v.name) ? 10 : 0) +
-    (/natural|premium|enhanced|google/i.test(v.name) ? 4 : 0) +
-    (/^en[-_]IN/i.test(v.lang) ? 3 : 0) +
+    // An Indian accent matters more than a slightly smoother voice.
+    (/^en[-_]IN/i.test(v.lang) ? 6 : 0) +
+    (/natural|premium|enhanced|google|\baman\b/i.test(v.name) ? 4 : 0) +
     (/^en[-_](GB|US)/i.test(v.lang) ? 1 : 0) +
     (v.default ? 1 : 0);
   return speechSynthesis

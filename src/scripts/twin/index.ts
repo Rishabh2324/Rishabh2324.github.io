@@ -1,7 +1,7 @@
 import { gsap, getLenis, reducedMotion } from "../motion";
 import { twinScene } from "../webgl/state";
 import { askTwin, prepare, transcribe, TwinError, type Turn } from "./api";
-import { canRecord, canSpeak, play, record, speak, unlockSpeech, type Recording } from "./voice";
+import { canRecognize, canRecord, canSpeak, play, recognize, record, speak, unlockSpeech } from "./voice";
 
 type Mode = "idle" | "listening" | "thinking" | "speaking";
 
@@ -29,7 +29,9 @@ export function initTwin(root: HTMLElement) {
   let mode: Mode = "idle";
   let isOpen = false;
   let opener: HTMLElement | null = null;
-  let recording: Recording | null = null;
+  let recording: { stop(): void; cancel(): void } | null = null;
+  /** Turned off for the rest of the visit if the browser's own listening doesn't work. */
+  let useBrowserListening = canRecognize();
   let stopSpeaking: (() => void) | null = null;
   /** Replaced on every new turn and on close, so late results are dropped. */
   let turn = new AbortController();
@@ -121,10 +123,41 @@ export function initTwin(root: HTMLElement) {
     stopSpeaking = speak(reply, setLevel, () => !signal.aborted && setMode("idle"));
   }
 
+  function micBlocked() {
+    addMessage("notice", "I can't use your microphone. Allow it in your browser settings, or type your question.");
+    setMode("idle");
+  }
+
+  function notHeard() {
+    addMessage("notice", "I didn't catch that. Try again, or type your question.");
+    setMode("idle");
+  }
+
   async function listen() {
     const signal = newTurn();
     unlockSpeech();
     setMode("listening");
+    if (useBrowserListening) {
+      const listening = recognize(
+        (text) => !signal.aborted && (input.value = text),
+        (level) => !signal.aborted && setLevel(level),
+      );
+      recording = listening;
+      const heard = await listening.result;
+      if (signal.aborted) return;
+      recording = null;
+      input.value = "";
+      if ("text" in heard) {
+        if (heard.text) return ask(heard.text.slice(0, input.maxLength), signal);
+        // Some browsers fail by hearing nothing, so the next try is recorded instead.
+        useBrowserListening = !canRecord();
+        return notHeard();
+      }
+      if (heard.failed === "blocked" || !canRecord()) return micBlocked();
+      // Some browsers offer this but can't do it, so record and let the API listen instead.
+      useBrowserListening = false;
+      status.textContent = "Listening… please say that again";
+    }
     let audio: Blob | null;
     try {
       const rec = await record((level) => !signal.aborted && setLevel(level));
@@ -133,8 +166,7 @@ export function initTwin(root: HTMLElement) {
       audio = await rec.result;
     } catch {
       if (signal.aborted) return;
-      addMessage("notice", "I can't use your microphone. Allow it in your browser settings, or type your question.");
-      return setMode("idle");
+      return micBlocked();
     }
     if (signal.aborted) return;
     recording = null;
@@ -151,8 +183,7 @@ export function initTwin(root: HTMLElement) {
         }));
       if (signal.aborted || text === undefined) return;
       if (text) return await ask(text, signal);
-      addMessage("notice", "I didn't catch that. Try again, or type your question.");
-      setMode("idle");
+      notHeard();
     } catch (err) {
       if (!signal.aborted) fail(err);
     }
@@ -180,7 +211,7 @@ export function initTwin(root: HTMLElement) {
     prepare().catch(() => {});
     gsap.to(twinScene, { active: 1, duration: reducedMotion ? 0 : 1.4, ease: "expo.inOut", overwrite: true });
     // Focusing the text box would pop up the keyboard on phones.
-    (canRecord() ? mic : input).focus({ preventScroll: true });
+    (mic.hidden ? input : mic).focus({ preventScroll: true });
   }
 
   function close() {
@@ -247,6 +278,6 @@ export function initTwin(root: HTMLElement) {
   );
   document.querySelectorAll(".hero, #contact").forEach((el) => observer.observe(el));
 
-  mic.hidden = !canRecord();
+  mic.hidden = !canRecognize() && !canRecord();
   renderMute();
 }
