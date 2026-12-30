@@ -26,7 +26,7 @@ function load(): Promise<void> {
   return script;
 }
 
-/** Most visitors see nothing. A tick box appears in the panel if Turnstile isn't sure. */
+/** Most visitors see nothing. A tick box appears on screen if Turnstile isn't sure. */
 export async function botCheckToken(sitekey: string): Promise<string> {
   await load();
   const turnstile = window.turnstile!;

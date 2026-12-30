@@ -24,22 +24,52 @@ const suggestions = [
   data-email={personalInfo.email}
   hidden
 >
+  <header class="twin__bar">
+    <h2 class="twin__title" id="twin-title">{personalInfo.name}<span class="serif accent"> AI twin</span></h2>
+    <button class="twin__small mono" type="button" data-twin-mute><span></span></button>
+    <button class="twin__small mono" type="button" data-twin-close>Close</button>
+  </header>
+
   <div class="twin__stage">
-    <p class="twin__status mono" role="status" data-twin-status></p>
+    <div class="twin__prompt" role="status">
+      <p class="twin__status" data-twin-status></p>
+      <p class="twin__hint" data-twin-hint></p>
+    </div>
+    <p class="twin__caption" aria-live="polite" tabindex="0" data-twin-caption data-lenis-prevent></p>
+    <div class="twin__controls">
+      <button class="twin__round twin__mic" type="button" data-twin-mic>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"></path>
+        </svg>
+      </button>
+      <button
+        class="twin__round twin__chat"
+        type="button"
+        aria-label="Open chat"
+        title="Open chat"
+        aria-expanded="false"
+        aria-controls="twin-chat"
+        data-twin-chat
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 12a7.5 7.5 0 0 1-7.5 7.5H4.5l1.6-3A7.5 7.5 0 1 1 20 12Z"></path>
+          <path d="M9 10.5h7M9 13.8h4.5"></path>
+        </svg>
+      </button>
+    </div>
+    <p class="twin__note">AI can make mistakes.</p>
   </div>
 
-  <div class="twin__panel">
+  <div class="twin__panel" id="twin-chat" role="region" aria-label="Chat" data-twin-panel hidden>
     <header class="twin__head">
-      <div>
-        <h2 class="twin__title" id="twin-title">{personalInfo.name}<span class="serif accent"> AI twin</span></h2>
-      </div>
-      <button class="twin__small mono" type="button" data-twin-mute><span></span></button>
-      <button class="twin__small mono" type="button" data-twin-close>Close</button>
+      <h3>Chat</h3>
+      <button class="twin__small mono" type="button" data-twin-voice>Back to voice</button>
     </header>
 
     <div class="twin__log" role="log" tabindex="0" aria-label="Conversation" data-twin-log data-lenis-prevent>
       <p class="twin__msg twin__msg--assistant">
-        Hi, I'm Rishabh's AI twin. Ask me about my experience, projects or skills, by voice or by typing.
+        Hi, I'm Rishabh's AI twin. Ask me about my experience, projects or skills.
       </p>
     </div>
 
@@ -47,23 +77,15 @@ const suggestions = [
       {suggestions.map((s) => <button type="button" class="chip">{s}</button>)}
     </div>
 
-    <div class="twin__check" data-twin-check></div>
-
     <form class="twin__form" data-twin-form>
-      <button class="twin__mic" type="button" data-twin-mic aria-label="Speak your question">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
-          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"></path>
-        </svg>
-      </button>
       <label class="sr-only" for="twin-input">Your question</label>
       <input id="twin-input" type="text" maxlength="1000" autocomplete="off" placeholder="Type a question" data-twin-input />
       <button class="twin__send" type="submit">Send</button>
     </form>
-    <p class="twin__note">
-      AI can make mistakes. Messages and any recordings are processed by Cloudflare and may also go to Google, which may use them to improve its products. If you use the mic, your browser may send your voice to its maker, such as Google or Apple, to turn it into text. Contact details you share are sent to Rishabh. Cloudflare Turnstile checks for bots.
-    </p>
+    <p class="twin__note">AI can make mistakes.</p>
   </div>
+
+  <div class="twin__check" data-twin-check></div>
 </div>
 
 <style is:global>
@@ -108,10 +130,10 @@ const suggestions = [
     position: fixed;
     inset: 0;
     z-index: 60;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
-    gap: 2rem;
-    padding: 1.5rem var(--gutter);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 1.25rem var(--gutter) max(1rem, env(safe-area-inset-bottom));
     animation: twin-in 0.7s 0.25s var(--ease-out) both;
   }
 
@@ -126,45 +148,154 @@ const suggestions = [
     }
   }
 
-  .twin__stage {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 2rem;
-  }
-
-  .twin__status {
-    font-size: 0.8rem;
-    color: var(--fg-soft);
-  }
-
-  .twin__panel {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-height: 0;
-    padding: 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: rgba(13, 13, 18, 0.82);
-    backdrop-filter: blur(18px);
-  }
-
+  .twin__bar,
   .twin__head {
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
 
-  .twin__head > div {
-    flex: 1;
-  }
-
   .twin__title {
+    flex: 1;
     font-size: 1.15rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.2;
+  }
+
+  .twin__stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1.1rem;
+    text-align: center;
+  }
+
+  .twin__status {
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .twin__hint {
+    margin-top: 0.4rem;
+    color: var(--fg-soft);
+  }
+
+  .twin__caption {
+    width: min(100%, 40rem);
+    max-height: 7.8em;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .twin__caption:empty {
+    display: none;
+  }
+
+  .twin__caption.is-user {
+    color: var(--fg-soft);
+  }
+
+  .twin__caption.is-notice {
+    color: var(--coral);
+  }
+
+  .twin__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .twin__round {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: rgba(13, 13, 18, 0.82);
+  }
+
+  .twin__round:hover {
+    border-color: var(--accent);
+  }
+
+  .twin__round svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .twin__round.twin__mic {
+    width: 4.75rem;
+    height: 4.75rem;
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .twin__mic svg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* Balances the chat button, so the mic sits in the middle. */
+  .twin__controls::before {
+    content: "";
+    width: 3.5rem;
+  }
+
+  .twin[data-mode="listening"] .twin__mic {
+    background: var(--coral);
+    box-shadow: 0 0 0 calc(var(--level, 0) * 22px + 3px) rgba(255, 107, 74, 0.28);
+  }
+
+  .twin.is-chatting .twin__stage {
+    margin-right: 32rem;
+  }
+
+  .twin.is-chatting .twin__caption,
+  .twin.is-chatting .twin__hint,
+  .twin.is-chatting .twin__stage .twin__note {
+    display: none;
+  }
+
+  .twin__panel {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 1.25rem;
+    width: 30rem;
+    height: min(44rem, calc(100% - 6.5rem));
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: rgba(13, 13, 18, 0.92);
+    backdrop-filter: blur(18px);
+    animation: twin-chat-in 0.35s var(--ease-out);
+  }
+
+  @keyframes twin-chat-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+
+  .twin__head h3 {
+    flex: 1;
+    font-size: 1.1rem;
+    font-weight: 600;
   }
 
   .twin__small {
@@ -225,9 +356,13 @@ const suggestions = [
     color: var(--fg);
   }
 
-  /* Takes up no room unless the bot check needs a click. */
-  .twin__check:not(:global(.is-needed)) {
+  /* Invisible unless it needs a click. */
+  .twin__check {
     position: absolute;
+    left: 50%;
+    top: 5rem;
+    z-index: 1;
+    transform: translateX(-50%);
   }
 
   .twin__form {
@@ -250,27 +385,6 @@ const suggestions = [
     color: var(--muted);
   }
 
-  .twin__mic {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  .twin__mic svg {
-    width: 1.35rem;
-    height: 1.35rem;
-  }
-
-  .twin[data-mode="listening"] .twin__mic {
-    background: var(--coral);
-    box-shadow: 0 0 0 calc(var(--level, 0) * 14px + 2px) rgba(255, 107, 74, 0.28);
-  }
-
   .twin__send {
     height: 3rem;
     padding: 0 1rem;
@@ -282,30 +396,31 @@ const suggestions = [
   }
 
   .twin__note {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     line-height: 1.45;
     color: var(--muted);
   }
 
   @media (max-width: 860px) {
     .twin {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 30svh minmax(0, 1fr);
-      gap: 0.75rem;
-      padding: 0.75rem;
-      height: 100dvh;
-    }
-
-    .twin__stage {
-      padding-bottom: 0.25rem;
-    }
-
-    .twin__panel {
-      padding: 1rem;
+      padding-inline: 1rem;
     }
 
     .twin__title {
       font-size: 1rem;
+    }
+
+    /* The pop-up covers the voice controls here, so "Back to voice" returns to them. */
+    .twin.is-chatting .twin__stage {
+      visibility: hidden;
+      margin-right: 0;
+    }
+
+    .twin__panel {
+      inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+      width: auto;
+      height: calc(100% - 30svh);
+      padding: 1rem;
     }
 
     .twin__suggestions {
@@ -321,15 +436,22 @@ const suggestions = [
     }
   }
 
-  /* Short screens, such as when the phone keyboard is open, drop the orb area. */
+  /* Short screens, such as when the phone keyboard is open. */
   @media (max-height: 520px) {
-    .twin {
-      grid-template-rows: minmax(0, 1fr);
+    .twin__panel {
+      height: calc(100% - 4.75rem);
     }
 
-    .twin__stage,
     .twin__note {
       display: none;
+    }
+
+    .twin__status {
+      font-size: 1.4rem;
+    }
+
+    .twin__caption {
+      max-height: 3.2em;
     }
   }
 </style>

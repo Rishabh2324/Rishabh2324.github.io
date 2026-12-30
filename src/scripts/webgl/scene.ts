@@ -291,13 +291,19 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
 
     // Narrow screens keep the orb centred and lifted behind the type.
     const portrait = camera.aspect < 0.9;
-    // The twin puts it beside the chat panel, or above it on narrow screens.
+    // The twin centres it above the voice controls. With the chat open it moves
+    // beside the pop-up, or above it on narrow screens.
     const stacked = width <= 860;
+    const pose = !twinScene.chat
+      ? { x: 0, y: 0.34, scale: stacked ? 0.52 : 0.62 }
+      : stacked
+        ? { x: 0, y: 0.68, scale: 0.36 }
+        : { x: -0.4, y: 0.3, scale: 0.66 };
     const twin = twinScene.active;
     const mix = THREE.MathUtils.lerp;
-    const targetX = mix(sceneState.x * halfW * (portrait ? 0.15 : 1), stacked ? 0 : -0.36 * halfW, twin);
-    const targetY = mix(sceneState.y * halfH + (portrait ? halfH * 0.18 : 0), stacked ? 0.68 * halfH : 0, twin);
-    const targetScale = mix(sceneState.scale * (portrait ? 0.78 : 1), stacked ? 0.36 : 0.92, twin) * intro.reveal;
+    const targetX = mix(sceneState.x * halfW * (portrait ? 0.15 : 1), pose.x * halfW, twin);
+    const targetY = mix(sceneState.y * halfH + (portrait ? halfH * 0.18 : 0), pose.y * halfH, twin);
+    const targetScale = mix(sceneState.scale * (portrait ? 0.78 : 1), pose.scale, twin) * intro.reveal;
     live.x += (targetX - live.x) * k;
     live.y += (targetY - live.y) * k;
     live.scale += (targetScale - live.scale) * k;

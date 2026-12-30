@@ -35,7 +35,11 @@ export interface Listening {
 }
 
 /** Uses the browser's own speech-to-text, which ends by itself when the visitor pauses. */
-export function recognize(onText: (text: string) => void, onLevel: (level: number) => void): Listening {
+export function recognize(
+  onStart: () => void,
+  onText: (text: string) => void,
+  onLevel: (level: number) => void,
+): Listening {
   const rec = new Recognition!();
   const langs = navigator.languages ?? [navigator.language];
   rec.lang = langs.some((l) => /^(hi|en-IN)/i.test(l)) ? "en-IN" : (langs.find((l) => /^en-/i.test(l)) ?? "en-IN");
@@ -57,7 +61,10 @@ export function recognize(onText: (text: string) => void, onLevel: (level: numbe
       onLevel(0);
       resolve(failed && !text ? { failed } : { text: text.trim() });
     };
-    rec.addEventListener("start", () => (started = true));
+    rec.addEventListener("start", () => {
+      started = true;
+      onStart();
+    });
     rec.addEventListener("result", (e) => {
       const { results } = e as Event & { results: ArrayLike<ArrayLike<{ transcript: string }>> };
       text = Array.from(results, (r) => r[0].transcript).join(" ").replace(/\s+/g, " ");
